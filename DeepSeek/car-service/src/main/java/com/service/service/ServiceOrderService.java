@@ -76,7 +76,7 @@ public class ServiceOrderService {
     @Transactional
     public ServiceOrderResponse addServiceToOrder(Long orderId, OrderServiceRequest req) {
         ServiceOrder order = getEntity(orderId);
-        Service service = serviceRepository.findById(req.getServiceId())
+        com.service.entity.Service service = serviceRepository.findById(req.getServiceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Paslauga nerasta: " + req.getServiceId()));
         Mechanic mechanic = null;
         if (req.getMechanicId() != null) {
