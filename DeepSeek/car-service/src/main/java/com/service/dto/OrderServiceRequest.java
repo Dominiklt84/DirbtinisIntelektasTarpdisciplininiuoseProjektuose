@@ -6,8 +6,8 @@ import java.math.BigDecimal;
 
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor
 public class OrderServiceRequest {
-    @NotNull
-    private Long serviceId;
+    @NotNull private Long serviceId;
     private Long mechanicId;
     private BigDecimal hoursSpent;
+    private String notes;
 }

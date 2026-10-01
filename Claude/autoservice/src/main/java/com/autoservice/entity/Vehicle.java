@@ -2,10 +2,12 @@ package com.autoservice.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.PositiveOrZero;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "vehicle")
-public class Vehicle {
+public class Vehicle extends Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -36,6 +38,16 @@ public class Vehicle {
     @Column(length = 30)
     private String color;
 
+    @PositiveOrZero
+    @Column(name = "mileage_km")
+    private Integer mileageKm;
+
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true;
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private LocalDateTime createdAt = LocalDateTime.now();
+
     public Vehicle() {}
 
     public Long getId() { return id; }
@@ -54,4 +66,10 @@ public class Vehicle {
     public void setLicensePlate(String licensePlate) { this.licensePlate = licensePlate; }
     public String getColor() { return color; }
     public void setColor(String color) { this.color = color; }
+    public Integer getMileageKm() { return mileageKm; }
+    public void setMileageKm(Integer mileageKm) { this.mileageKm = mileageKm; }
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

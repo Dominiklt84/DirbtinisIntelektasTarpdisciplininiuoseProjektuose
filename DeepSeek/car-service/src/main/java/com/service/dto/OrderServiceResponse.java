@@ -12,4 +12,5 @@ public class OrderServiceResponse {
     private String mechanicName;
     private BigDecimal hoursSpent;
     private BigDecimal price;
+    private String notes;
 }

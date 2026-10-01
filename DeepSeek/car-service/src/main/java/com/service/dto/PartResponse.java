@@ -6,8 +6,15 @@ import java.math.BigDecimal;
 @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class PartResponse {
     private Long id;
-    private String name;
     private String partNumber;
-    private BigDecimal price;
+    private String name;
+    private String description;
+    private String manufacturer;
+    private String category;
+    private BigDecimal purchasePrice;
+    private BigDecimal sellPrice;
     private Integer stockQuantity;
+    private Integer minStockLevel;
+    private String location;
+    private Boolean active;
 }

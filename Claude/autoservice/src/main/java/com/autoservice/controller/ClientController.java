@@ -3,6 +3,7 @@ package com.autoservice.controller;
 import com.autoservice.entity.Client;
 import com.autoservice.service.ClientService;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -18,8 +19,8 @@ public class ClientController {
     }
 
     @GetMapping
-    public List<Client> getAll() {
-        return clientService.findAll();
+    public List<Client> getAll(@RequestParam(defaultValue = "true") boolean onlyActive) {
+        return clientService.findAll(onlyActive);
     }
 
     @GetMapping("/{id}")
@@ -28,8 +29,9 @@ public class ClientController {
     }
 
     @PostMapping
-    public ResponseEntity<Client> create(@Valid @RequestBody Client client) {
-        return ResponseEntity.ok(clientService.create(client));
+    @ResponseStatus(HttpStatus.CREATED)
+    public Client create(@Valid @RequestBody Client client) {
+        return clientService.create(client);
     }
 
     @PutMapping("/{id}")
@@ -37,9 +39,14 @@ public class ClientController {
         return clientService.update(id, client);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        clientService.delete(id);
-        return ResponseEntity.noContent().build();
+    /** Deaktyvuoja klientą; istoriniai duomenys išlieka. */
+    @PatchMapping("/{id}/deactivate")
+    public Client deactivate(@PathVariable Long id) {
+        return clientService.deactivate(id);
+    }
+
+    @PatchMapping("/{id}/activate")
+    public Client activate(@PathVariable Long id) {
+        return clientService.activate(id);
     }
 }

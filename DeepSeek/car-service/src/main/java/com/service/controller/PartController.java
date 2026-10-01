@@ -21,6 +21,11 @@ public class PartController {
         return partService.findAll();
     }
 
+    @GetMapping("/low-stock")
+    public List<PartResponse> getLowStock() {
+        return partService.findLowStock();
+    }
+
     @GetMapping("/{id}")
     public ResponseEntity<PartResponse> getById(@PathVariable Long id) {
         return ResponseEntity.ok(partService.findById(id));

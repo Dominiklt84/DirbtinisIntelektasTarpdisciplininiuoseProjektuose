@@ -3,7 +3,7 @@ package com.autoservice.controller;
 import com.autoservice.entity.Employee;
 import com.autoservice.service.EmployeeService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,8 +18,8 @@ public class EmployeeController {
     }
 
     @GetMapping
-    public List<Employee> getAll() {
-        return employeeService.findAll();
+    public List<Employee> getAll(@RequestParam(defaultValue = "true") boolean onlyActive) {
+        return employeeService.findAll(onlyActive);
     }
 
     @GetMapping("/{id}")
@@ -27,9 +27,16 @@ public class EmployeeController {
         return employeeService.findById(id);
     }
 
+    /** Darbuotojai, galintys atlikti nurodytą paslaugą. */
+    @GetMapping("/by-service-type/{serviceTypeId}")
+    public List<Employee> getByServiceType(@PathVariable Long serviceTypeId) {
+        return employeeService.findByServiceType(serviceTypeId);
+    }
+
     @PostMapping
-    public ResponseEntity<Employee> create(@Valid @RequestBody Employee employee) {
-        return ResponseEntity.ok(employeeService.create(employee));
+    @ResponseStatus(HttpStatus.CREATED)
+    public Employee create(@Valid @RequestBody Employee employee) {
+        return employeeService.create(employee);
     }
 
     @PutMapping("/{id}")
@@ -37,9 +44,18 @@ public class EmployeeController {
         return employeeService.update(id, employee);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        employeeService.delete(id);
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{id}/specializations/{serviceTypeId}")
+    public Employee addSpecialization(@PathVariable Long id, @PathVariable Long serviceTypeId) {
+        return employeeService.addSpecialization(id, serviceTypeId);
+    }
+
+    @DeleteMapping("/{id}/specializations/{serviceTypeId}")
+    public Employee removeSpecialization(@PathVariable Long id, @PathVariable Long serviceTypeId) {
+        return employeeService.removeSpecialization(id, serviceTypeId);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public Employee deactivate(@PathVariable Long id) {
+        return employeeService.deactivate(id);
     }
 }

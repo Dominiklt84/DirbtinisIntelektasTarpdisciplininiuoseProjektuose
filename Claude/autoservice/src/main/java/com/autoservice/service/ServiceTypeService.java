@@ -15,8 +15,8 @@ public class ServiceTypeService {
         this.serviceTypeRepository = serviceTypeRepository;
     }
 
-    public List<ServiceType> findAll() {
-        return serviceTypeRepository.findAll();
+    public List<ServiceType> findAll(boolean onlyActive) {
+        return onlyActive ? serviceTypeRepository.findByActiveTrue() : serviceTypeRepository.findAll();
     }
 
     public ServiceType findById(Long id) {
@@ -25,6 +25,7 @@ public class ServiceTypeService {
     }
 
     public ServiceType create(ServiceType serviceType) {
+        serviceType.setActive(true);
         return serviceTypeRepository.save(serviceType);
     }
 
@@ -33,11 +34,13 @@ public class ServiceTypeService {
         existing.setName(data.getName());
         existing.setDescription(data.getDescription());
         existing.setBasePrice(data.getBasePrice());
+        existing.setEstimatedDurationMinutes(data.getEstimatedDurationMinutes());
         return serviceTypeRepository.save(existing);
     }
 
-    public void delete(Long id) {
+    public ServiceType deactivate(Long id) {
         ServiceType existing = findById(id);
-        serviceTypeRepository.delete(existing);
+        existing.setActive(false);
+        return serviceTypeRepository.save(existing);
     }
 }

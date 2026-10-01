@@ -3,7 +3,7 @@ package com.autoservice.controller;
 import com.autoservice.entity.ServiceType;
 import com.autoservice.service.ServiceTypeService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,8 +18,8 @@ public class ServiceTypeController {
     }
 
     @GetMapping
-    public List<ServiceType> getAll() {
-        return serviceTypeService.findAll();
+    public List<ServiceType> getAll(@RequestParam(defaultValue = "true") boolean onlyActive) {
+        return serviceTypeService.findAll(onlyActive);
     }
 
     @GetMapping("/{id}")
@@ -28,8 +28,9 @@ public class ServiceTypeController {
     }
 
     @PostMapping
-    public ResponseEntity<ServiceType> create(@Valid @RequestBody ServiceType serviceType) {
-        return ResponseEntity.ok(serviceTypeService.create(serviceType));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ServiceType create(@Valid @RequestBody ServiceType serviceType) {
+        return serviceTypeService.create(serviceType);
     }
 
     @PutMapping("/{id}")
@@ -37,9 +38,8 @@ public class ServiceTypeController {
         return serviceTypeService.update(id, serviceType);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        serviceTypeService.delete(id);
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{id}/deactivate")
+    public ServiceType deactivate(@PathVariable Long id) {
+        return serviceTypeService.deactivate(id);
     }
 }

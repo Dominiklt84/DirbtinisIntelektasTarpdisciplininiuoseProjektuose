@@ -10,4 +10,5 @@ public class OrderPartResponse {
     private String partName;
     private Integer quantity;
     private BigDecimal unitPrice;
+    private String notes;
 }

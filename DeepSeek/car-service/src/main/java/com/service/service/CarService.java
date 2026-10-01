@@ -9,7 +9,9 @@ import com.service.repository.CarRepository;
 import com.service.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,11 +23,12 @@ public class CarService {
     private final CustomerRepository customerRepository;
 
     public List<CarResponse> findAll() {
-        return carRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
+        return carRepository.findAllByDeletedAtIsNull().stream()
+                .map(this::toResponse).collect(Collectors.toList());
     }
 
     public List<CarResponse> findByCustomer(Long customerId) {
-        return carRepository.findByCustomerId(customerId).stream()
+        return carRepository.findByCustomerIdAndDeletedAtIsNull(customerId).stream()
                 .map(this::toResponse).collect(Collectors.toList());
     }
 
@@ -34,12 +37,12 @@ public class CarService {
     }
 
     public Car getEntity(Long id) {
-        return carRepository.findById(id)
+        return carRepository.findByIdAndDeletedAtIsNull(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Automobilis nerastas: " + id));
     }
 
     public CarResponse create(CarRequest req) {
-        Customer customer = customerRepository.findById(req.getCustomerId())
+        Customer customer = customerRepository.findByIdAndDeletedAtIsNull(req.getCustomerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Klientas nerastas: " + req.getCustomerId()));
         Car car = Car.builder()
                 .customer(customer)
@@ -48,13 +51,18 @@ public class CarService {
                 .year(req.getYear())
                 .licensePlate(req.getLicensePlate())
                 .vin(req.getVin())
+                .engineType(req.getEngineType())
+                .engineVolume(req.getEngineVolume())
+                .mileage(req.getMileage())
+                .color(req.getColor())
+                .notes(req.getNotes())
                 .build();
         return toResponse(carRepository.save(car));
     }
 
     public CarResponse update(Long id, CarRequest req) {
         Car car = getEntity(id);
-        Customer customer = customerRepository.findById(req.getCustomerId())
+        Customer customer = customerRepository.findByIdAndDeletedAtIsNull(req.getCustomerId())
                 .orElseThrow(() -> new ResourceNotFoundException("Klientas nerastas: " + req.getCustomerId()));
         car.setCustomer(customer);
         car.setMake(req.getMake());
@@ -62,14 +70,19 @@ public class CarService {
         car.setYear(req.getYear());
         car.setLicensePlate(req.getLicensePlate());
         car.setVin(req.getVin());
+        car.setEngineType(req.getEngineType());
+        car.setEngineVolume(req.getEngineVolume());
+        car.setMileage(req.getMileage());
+        car.setColor(req.getColor());
+        car.setNotes(req.getNotes());
         return toResponse(carRepository.save(car));
     }
 
+    @Transactional
     public void delete(Long id) {
-        if (!carRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Automobilis nerastas: " + id);
-        }
-        carRepository.deleteById(id);
+        Car car = getEntity(id);
+        car.setDeletedAt(LocalDateTime.now());
+        carRepository.save(car);
     }
 
     private CarResponse toResponse(Car car) {
@@ -82,6 +95,11 @@ public class CarService {
                 .year(car.getYear())
                 .licensePlate(car.getLicensePlate())
                 .vin(car.getVin())
+                .engineType(car.getEngineType())
+                .engineVolume(car.getEngineVolume())
+                .mileage(car.getMileage())
+                .color(car.getColor())
+                .notes(car.getNotes())
                 .build();
     }
 }

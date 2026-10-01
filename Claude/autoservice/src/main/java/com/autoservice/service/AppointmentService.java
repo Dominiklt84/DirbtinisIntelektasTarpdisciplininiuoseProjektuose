@@ -31,7 +31,15 @@ public class AppointmentService {
     }
 
     public List<Appointment> findByDate(LocalDate date) {
-        return appointmentRepository.findByAppointmentDate(date);
+        return appointmentRepository.findByAppointmentDateOrderByAppointmentTimeAsc(date);
+    }
+
+    public List<Appointment> findByDateRange(LocalDate from, LocalDate to) {
+        return appointmentRepository.findByAppointmentDateBetween(from, to);
+    }
+
+    public List<Appointment> findByClient(Long clientId) {
+        return appointmentRepository.findByClientId(clientId);
     }
 
     public Appointment findById(Long id) {
@@ -41,9 +49,19 @@ public class AppointmentService {
 
     public Appointment create(Long clientId, Long vehicleId, Appointment data) {
         Client client = clientService.findById(clientId);
+        if (Boolean.FALSE.equals(client.getActive())) {
+            throw new IllegalArgumentException("Negalima registruoti vizito deaktyvuotam klientui");
+        }
+        if (data.getAppointmentDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Vizito data negali būti praeityje");
+        }
+
         data.setClient(client);
         if (vehicleId != null) {
             Vehicle vehicle = vehicleService.findById(vehicleId);
+            if (!vehicle.getClient().getId().equals(clientId)) {
+                throw new IllegalArgumentException("Nurodytas automobilis nepriklauso šiam klientui");
+            }
             data.setVehicle(vehicle);
         }
         data.setStatus(AppointmentStatus.SCHEDULED);
@@ -53,6 +71,18 @@ public class AppointmentService {
     public Appointment updateStatus(Long id, AppointmentStatus status) {
         Appointment appointment = findById(id);
         appointment.setStatus(status);
+        return appointmentRepository.save(appointment);
+    }
+
+    public Appointment reschedule(Long id, Appointment data) {
+        Appointment appointment = findById(id);
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED
+                || appointment.getStatus() == AppointmentStatus.CANCELLED) {
+            throw new IllegalArgumentException("Užbaigto ar atšaukto vizito perkelti nebegalima");
+        }
+        appointment.setAppointmentDate(data.getAppointmentDate());
+        appointment.setAppointmentTime(data.getAppointmentTime());
+        appointment.setNotes(data.getNotes());
         return appointmentRepository.save(appointment);
     }
 

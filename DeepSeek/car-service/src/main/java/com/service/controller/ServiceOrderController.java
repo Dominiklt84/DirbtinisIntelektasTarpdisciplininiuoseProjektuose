@@ -42,21 +42,18 @@ public class ServiceOrderController {
         return ResponseEntity.noContent().build();
     }
 
-    // Pridėti paslaugą prie užsakymo
     @PostMapping("/{id}/services")
     public ResponseEntity<ServiceOrderResponse> addService(@PathVariable Long id,
                                                            @Valid @RequestBody OrderServiceRequest req) {
         return ResponseEntity.ok(orderService.addServiceToOrder(id, req));
     }
 
-    // Pridėti dalį prie užsakymo
     @PostMapping("/{id}/parts")
     public ResponseEntity<ServiceOrderResponse> addPart(@PathVariable Long id,
                                                         @Valid @RequestBody OrderPartRequest req) {
         return ResponseEntity.ok(orderService.addPartToOrder(id, req));
     }
 
-    // Pašalinti paslaugą
     @DeleteMapping("/{id}/services/{orderServiceId}")
     public ResponseEntity<ServiceOrderResponse> removeService(@PathVariable Long id,
                                                               @PathVariable Long orderServiceId) {
@@ -64,11 +61,15 @@ public class ServiceOrderController {
         return ResponseEntity.ok(orderService.findById(id));
     }
 
-    // Pašalinti dalį
     @DeleteMapping("/{id}/parts/{orderPartId}")
     public ResponseEntity<ServiceOrderResponse> removePart(@PathVariable Long id,
                                                            @PathVariable Long orderPartId) {
         orderService.removePartFromOrder(id, orderPartId);
         return ResponseEntity.ok(orderService.findById(id));
+    }
+
+    @PostMapping("/{id}/pay")
+    public ResponseEntity<ServiceOrderResponse> markAsPaid(@PathVariable Long id) {
+        return ResponseEntity.ok(orderService.markAsPaid(id));
     }
 }

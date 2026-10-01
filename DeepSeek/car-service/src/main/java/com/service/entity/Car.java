@@ -2,6 +2,7 @@ package com.service.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -24,17 +25,38 @@ public class Car {
 
     private Integer year;
 
-    @Column(name = "license_plate", unique = true, nullable = false, length = 15)
+    @Column(name = "license_plate", nullable = false, length = 15)
     private String licensePlate;
 
-    @Column(unique = true, length = 17)
+    @Column(length = 17)
     private String vin;
 
-    @Column(name = "created_at")
+    @Column(name = "engine_type", length = 30)
+    private String engineType;
+
+    @Column(name = "engine_volume", precision = 3, scale = 1)
+    private BigDecimal engineVolume;
+
+    private Integer mileage;
+
+    @Column(length = 30)
+    private String color;
+
+    @Column(columnDefinition = "TEXT")
+    private String notes;
+
+    @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
 
     @PrePersist
     public void prePersist() {
         if (createdAt == null) createdAt = LocalDateTime.now();
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
     }
 }

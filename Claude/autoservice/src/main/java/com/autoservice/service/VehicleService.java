@@ -18,8 +18,8 @@ public class VehicleService {
         this.clientService = clientService;
     }
 
-    public List<Vehicle> findAll() {
-        return vehicleRepository.findAll();
+    public List<Vehicle> findAll(boolean onlyActive) {
+        return onlyActive ? vehicleRepository.findByActiveTrue() : vehicleRepository.findAll();
     }
 
     public List<Vehicle> findByClient(Long clientId) {
@@ -33,7 +33,11 @@ public class VehicleService {
 
     public Vehicle create(Long clientId, Vehicle vehicle) {
         Client client = clientService.findById(clientId);
+        if (Boolean.FALSE.equals(client.getActive())) {
+            throw new IllegalArgumentException("Negalima registruoti automobilio deaktyvuotam klientui");
+        }
         vehicle.setClient(client);
+        vehicle.setActive(true);
         return vehicleRepository.save(vehicle);
     }
 
@@ -45,11 +49,33 @@ public class VehicleService {
         existing.setVin(data.getVin());
         existing.setLicensePlate(data.getLicensePlate());
         existing.setColor(data.getColor());
+        if (data.getMileageKm() != null) {
+            updateMileageInternal(existing, data.getMileageKm());
+        }
         return vehicleRepository.save(existing);
     }
 
-    public void delete(Long id) {
+    /** Ridą leidžiama tik didinti — apsauga nuo klaidingo įvedimo. */
+    public Vehicle updateMileage(Long id, Integer mileageKm) {
+        Vehicle vehicle = findById(id);
+        updateMileageInternal(vehicle, mileageKm);
+        return vehicleRepository.save(vehicle);
+    }
+
+    private void updateMileageInternal(Vehicle vehicle, Integer newMileage) {
+        if (newMileage == null || newMileage < 0) {
+            throw new IllegalArgumentException("Rida negali būti neigiama");
+        }
+        if (vehicle.getMileageKm() != null && newMileage < vehicle.getMileageKm()) {
+            throw new IllegalArgumentException(
+                    "Nauja rida (" + newMileage + " km) mažesnė už esamą (" + vehicle.getMileageKm() + " km)");
+        }
+        vehicle.setMileageKm(newMileage);
+    }
+
+    public Vehicle deactivate(Long id) {
         Vehicle existing = findById(id);
-        vehicleRepository.delete(existing);
+        existing.setActive(false);
+        return vehicleRepository.save(existing);
     }
 }

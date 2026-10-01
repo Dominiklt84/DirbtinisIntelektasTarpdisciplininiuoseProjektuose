@@ -10,5 +10,12 @@ public class CustomerResponse {
     private String lastName;
     private String email;
     private String phone;
+    private String companyName;
+    private String vatCode;
+    private String addressLine;
+    private String city;
+    private String postalCode;
+    private String country;
+    private String notes;
     private LocalDateTime createdAt;
 }

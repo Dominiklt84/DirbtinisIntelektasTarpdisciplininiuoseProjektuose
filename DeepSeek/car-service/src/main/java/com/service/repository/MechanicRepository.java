@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface MechanicRepository extends JpaRepository<Mechanic, Long> {
     List<Mechanic> findByActiveTrue();
+    List<Mechanic> findBySpecializationContainingIgnoreCaseAndActiveTrue(String specialization);
 }

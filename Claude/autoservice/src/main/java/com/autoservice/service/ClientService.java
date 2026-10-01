@@ -15,8 +15,8 @@ public class ClientService {
         this.clientRepository = clientRepository;
     }
 
-    public List<Client> findAll() {
-        return clientRepository.findAll();
+    public List<Client> findAll(boolean onlyActive) {
+        return onlyActive ? clientRepository.findByActiveTrue() : clientRepository.findAll();
     }
 
     public Client findById(Long id) {
@@ -25,6 +25,10 @@ public class ClientService {
     }
 
     public Client create(Client client) {
+        if (client.getEmail() != null && clientRepository.findByEmail(client.getEmail()).isPresent()) {
+            throw new IllegalArgumentException("Klientas su tokiu el. paštu jau egzistuoja");
+        }
+        client.setActive(true);
         return clientRepository.save(client);
     }
 
@@ -38,8 +42,19 @@ public class ClientService {
         return clientRepository.save(existing);
     }
 
-    public void delete(Long id) {
+    /**
+     * "Minkštas" trynimas — klientas deaktyvuojamas, bet jo automobilių
+     * ir remontų istorija išlieka (DB pusėje tai užtikrina ON DELETE RESTRICT).
+     */
+    public Client deactivate(Long id) {
         Client existing = findById(id);
-        clientRepository.delete(existing);
+        existing.setActive(false);
+        return clientRepository.save(existing);
+    }
+
+    public Client activate(Long id) {
+        Client existing = findById(id);
+        existing.setActive(true);
+        return clientRepository.save(existing);
     }
 }

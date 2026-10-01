@@ -1,12 +1,13 @@
 package com.autoservice.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
 @Table(name = "appointment")
-public class Appointment {
+public class Appointment extends Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -20,9 +21,11 @@ public class Appointment {
     @JoinColumn(name = "vehicle_id")
     private Vehicle vehicle;
 
+    @NotNull
     @Column(name = "appointment_date", nullable = false)
     private LocalDate appointmentDate;
 
+    @NotNull
     @Column(name = "appointment_time", nullable = false)
     private LocalTime appointmentTime;
 

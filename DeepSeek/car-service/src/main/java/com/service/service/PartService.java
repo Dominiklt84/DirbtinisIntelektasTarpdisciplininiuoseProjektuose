@@ -21,6 +21,10 @@ public class PartService {
         return partRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
     }
 
+    public List<PartResponse> findLowStock() {
+        return partRepository.findLowStockParts().stream().map(this::toResponse).collect(Collectors.toList());
+    }
+
     public PartResponse findById(Long id) {
         return toResponse(getEntity(id));
     }
@@ -32,37 +36,57 @@ public class PartService {
 
     public PartResponse create(PartRequest req) {
         Part p = Part.builder()
-                .name(req.getName())
                 .partNumber(req.getPartNumber())
-                .price(req.getPrice())
+                .name(req.getName())
+                .description(req.getDescription())
+                .manufacturer(req.getManufacturer())
+                .category(req.getCategory())
+                .purchasePrice(req.getPurchasePrice())
+                .sellPrice(req.getSellPrice())
                 .stockQuantity(req.getStockQuantity() != null ? req.getStockQuantity() : 0)
+                .minStockLevel(req.getMinStockLevel() != null ? req.getMinStockLevel() : 0)
+                .location(req.getLocation())
+                .active(req.getActive() != null ? req.getActive() : true)
                 .build();
         return toResponse(partRepository.save(p));
     }
 
     public PartResponse update(Long id, PartRequest req) {
         Part p = getEntity(id);
-        p.setName(req.getName());
         p.setPartNumber(req.getPartNumber());
-        p.setPrice(req.getPrice());
+        p.setName(req.getName());
+        p.setDescription(req.getDescription());
+        p.setManufacturer(req.getManufacturer());
+        p.setCategory(req.getCategory());
+        p.setPurchasePrice(req.getPurchasePrice());
+        p.setSellPrice(req.getSellPrice());
         if (req.getStockQuantity() != null) p.setStockQuantity(req.getStockQuantity());
+        if (req.getMinStockLevel() != null) p.setMinStockLevel(req.getMinStockLevel());
+        p.setLocation(req.getLocation());
+        if (req.getActive() != null) p.setActive(req.getActive());
         return toResponse(partRepository.save(p));
     }
 
     public void delete(Long id) {
-        if (!partRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Dalis nerasta: " + id);
-        }
-        partRepository.deleteById(id);
+        Part p = getEntity(id);
+        p.setActive(false);
+        partRepository.save(p);
     }
 
     private PartResponse toResponse(Part p) {
         return PartResponse.builder()
                 .id(p.getId())
-                .name(p.getName())
                 .partNumber(p.getPartNumber())
-                .price(p.getPrice())
+                .name(p.getName())
+                .description(p.getDescription())
+                .manufacturer(p.getManufacturer())
+                .category(p.getCategory())
+                .purchasePrice(p.getPurchasePrice())
+                .sellPrice(p.getSellPrice())
                 .stockQuantity(p.getStockQuantity())
+                .minStockLevel(p.getMinStockLevel())
+                .location(p.getLocation())
+                .active(p.getActive())
                 .build();
     }
 }

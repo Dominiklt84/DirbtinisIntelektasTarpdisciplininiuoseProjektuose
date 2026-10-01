@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface OrderServiceRepository extends JpaRepository<OrderService, Long> {
     List<OrderService> findByOrderId(Long orderId);
+    List<OrderService> findByMechanicId(Long mechanicId);
 }

@@ -1,12 +1,16 @@
 package com.autoservice.controller;
 
+import com.autoservice.dto.CreateOrderRequest;
 import com.autoservice.entity.OrderStatus;
+import com.autoservice.entity.OrderStatusHistory;
 import com.autoservice.entity.ServiceOrder;
 import com.autoservice.service.ServiceOrderService;
-import org.springframework.http.ResponseEntity;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -19,8 +23,13 @@ public class ServiceOrderController {
     }
 
     @GetMapping
-    public List<ServiceOrder> getAll(@RequestParam(required = false) OrderStatus status) {
-        return status != null ? serviceOrderService.findByStatus(status) : serviceOrderService.findAll();
+    public List<ServiceOrder> getAll(@RequestParam(required = false) OrderStatus status,
+                                      @RequestParam(required = false) Long vehicleId,
+                                      @RequestParam(required = false) Long clientId) {
+        if (status != null) return serviceOrderService.findByStatus(status);
+        if (vehicleId != null) return serviceOrderService.findByVehicle(vehicleId);
+        if (clientId != null) return serviceOrderService.findByClient(clientId);
+        return serviceOrderService.findAll();
     }
 
     @GetMapping("/{id}")
@@ -28,33 +37,60 @@ public class ServiceOrderController {
         return serviceOrderService.findById(id);
     }
 
-    // Body: { "vehicleId": 1, "employeeId": 2, "description": "Tepalu keitimas" }
+    /** Užsakymo būsenos keitimo istorija (auditas). */
+    @GetMapping("/{id}/history")
+    public List<OrderStatusHistory> getHistory(@PathVariable Long id) {
+        return serviceOrderService.findStatusHistory(id);
+    }
+
     @PostMapping
-    public ResponseEntity<ServiceOrder> create(@RequestBody Map<String, Object> body) {
-        Long vehicleId = Long.valueOf(body.get("vehicleId").toString());
-        Long employeeId = body.get("employeeId") != null ? Long.valueOf(body.get("employeeId").toString()) : null;
-        String description = (String) body.get("description");
-        return ResponseEntity.ok(serviceOrderService.create(vehicleId, employeeId, description));
+    @ResponseStatus(HttpStatus.CREATED)
+    public ServiceOrder create(@Valid @RequestBody CreateOrderRequest request) {
+        return serviceOrderService.create(
+                request.getVehicleId(),
+                request.getEmployeeId(),
+                request.getDescription(),
+                request.getMileageAtService());
     }
 
     @PatchMapping("/{id}/status")
-    public ServiceOrder updateStatus(@PathVariable Long id, @RequestParam OrderStatus status) {
-        return serviceOrderService.updateStatus(id, status);
+    public ServiceOrder updateStatus(@PathVariable Long id,
+                                      @RequestParam OrderStatus status,
+                                      @RequestParam(required = false) Long changedBy) {
+        return serviceOrderService.updateStatus(id, status, changedBy);
+    }
+
+    @PatchMapping("/{id}/employee")
+    public ServiceOrder assignEmployee(@PathVariable Long id, @RequestParam Long employeeId) {
+        return serviceOrderService.assignEmployee(id, employeeId);
     }
 
     @PostMapping("/{id}/parts")
-    public ServiceOrder addPart(@PathVariable Long id, @RequestParam Long partId, @RequestParam int quantity) {
+    public ServiceOrder addPart(@PathVariable Long id,
+                                 @RequestParam Long partId,
+                                 @RequestParam int quantity) {
         return serviceOrderService.addPart(id, partId, quantity);
     }
 
-    @PostMapping("/{id}/services")
-    public ServiceOrder addService(@PathVariable Long id, @RequestParam Long serviceTypeId) {
-        return serviceOrderService.addService(id, serviceTypeId);
+    @DeleteMapping("/{id}/parts/{orderPartId}")
+    public ServiceOrder removePart(@PathVariable Long id, @PathVariable Long orderPartId) {
+        return serviceOrderService.removePart(id, orderPartId);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        serviceOrderService.delete(id);
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{id}/services")
+    public ServiceOrder addService(@PathVariable Long id,
+                                    @RequestParam Long serviceTypeId,
+                                    @RequestParam(required = false) BigDecimal price) {
+        return serviceOrderService.addService(id, serviceTypeId, price);
+    }
+
+    @DeleteMapping("/{id}/services/{orderServiceId}")
+    public ServiceOrder removeService(@PathVariable Long id, @PathVariable Long orderServiceId) {
+        return serviceOrderService.removeService(id, orderServiceId);
+    }
+
+    @PatchMapping("/{id}/discount")
+    public ServiceOrder applyDiscount(@PathVariable Long id, @RequestParam BigDecimal amount) {
+        return serviceOrderService.applyDiscount(id, amount);
     }
 }

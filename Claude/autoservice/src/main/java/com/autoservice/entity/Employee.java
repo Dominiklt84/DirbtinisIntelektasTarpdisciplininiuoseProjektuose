@@ -3,10 +3,12 @@ package com.autoservice.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import java.time.LocalDate;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "employee")
-public class Employee {
+public class Employee extends Auditable {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,8 +32,20 @@ public class Employee {
     @Column(length = 120)
     private String email;
 
+    @Column(name = "is_active", nullable = false)
+    private Boolean active = true;
+
     @Column(name = "hired_date", nullable = false)
     private LocalDate hiredDate = LocalDate.now();
+
+    /** Paslaugos, kurias šis darbuotojas gali atlikti (specializacijos). */
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(
+        name = "employee_service_type",
+        joinColumns = @JoinColumn(name = "employee_id"),
+        inverseJoinColumns = @JoinColumn(name = "service_type_id")
+    )
+    private Set<ServiceType> serviceTypes = new HashSet<>();
 
     public Employee() {}
 
@@ -47,6 +61,10 @@ public class Employee {
     public void setPhone(String phone) { this.phone = phone; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public Boolean getActive() { return active; }
+    public void setActive(Boolean active) { this.active = active; }
     public LocalDate getHiredDate() { return hiredDate; }
     public void setHiredDate(LocalDate hiredDate) { this.hiredDate = hiredDate; }
+    public Set<ServiceType> getServiceTypes() { return serviceTypes; }
+    public void setServiceTypes(Set<ServiceType> serviceTypes) { this.serviceTypes = serviceTypes; }
 }

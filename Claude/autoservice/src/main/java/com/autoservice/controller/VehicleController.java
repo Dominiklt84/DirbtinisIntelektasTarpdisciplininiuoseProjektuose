@@ -3,7 +3,7 @@ package com.autoservice.controller;
 import com.autoservice.entity.Vehicle;
 import com.autoservice.service.VehicleService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
@@ -18,8 +18,8 @@ public class VehicleController {
     }
 
     @GetMapping
-    public List<Vehicle> getAll() {
-        return vehicleService.findAll();
+    public List<Vehicle> getAll(@RequestParam(defaultValue = "true") boolean onlyActive) {
+        return vehicleService.findAll(onlyActive);
     }
 
     @GetMapping("/{id}")
@@ -33,8 +33,9 @@ public class VehicleController {
     }
 
     @PostMapping("/client/{clientId}")
-    public ResponseEntity<Vehicle> create(@PathVariable Long clientId, @Valid @RequestBody Vehicle vehicle) {
-        return ResponseEntity.ok(vehicleService.create(clientId, vehicle));
+    @ResponseStatus(HttpStatus.CREATED)
+    public Vehicle create(@PathVariable Long clientId, @Valid @RequestBody Vehicle vehicle) {
+        return vehicleService.create(clientId, vehicle);
     }
 
     @PutMapping("/{id}")
@@ -42,9 +43,13 @@ public class VehicleController {
         return vehicleService.update(id, vehicle);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable Long id) {
-        vehicleService.delete(id);
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{id}/mileage")
+    public Vehicle updateMileage(@PathVariable Long id, @RequestParam Integer mileageKm) {
+        return vehicleService.updateMileage(id, mileageKm);
+    }
+
+    @PatchMapping("/{id}/deactivate")
+    public Vehicle deactivate(@PathVariable Long id) {
+        return vehicleService.deactivate(id);
     }
 }

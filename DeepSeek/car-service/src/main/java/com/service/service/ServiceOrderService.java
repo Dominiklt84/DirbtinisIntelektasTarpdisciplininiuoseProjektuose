@@ -2,6 +2,7 @@ package com.service.service;
 
 import com.service.dto.*;
 import com.service.entity.*;
+import com.service.enums.OrderStatus;
 import com.service.exception.ResourceNotFoundException;
 import com.service.repository.*;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.Year;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -19,11 +21,12 @@ public class ServiceOrderService {
 
     private final ServiceOrderRepository orderRepository;
     private final CarRepository carRepository;
-    private final ServiceRepository serviceRepository;
+    private final ServiceItemRepository serviceItemRepository;
     private final MechanicRepository mechanicRepository;
     private final PartRepository partRepository;
     private final OrderServiceRepository orderServiceRepository;
     private final OrderPartRepository orderPartRepository;
+    private final UserRepository userRepository;
 
     public List<ServiceOrderResponse> findAll() {
         return orderRepository.findAll().stream().map(this::toResponse).collect(Collectors.toList());
@@ -38,13 +41,20 @@ public class ServiceOrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Užsakymas nerastas: " + id));
     }
 
+    @Transactional
     public ServiceOrderResponse create(ServiceOrderRequest req) {
-        Car car = carRepository.findById(req.getCarId())
+        Car car = carRepository.findByIdAndDeletedAtIsNull(req.getCarId())
                 .orElseThrow(() -> new ResourceNotFoundException("Automobilis nerastas: " + req.getCarId()));
+
         ServiceOrder order = ServiceOrder.builder()
+                .orderNumber(generateOrderNumber())
                 .car(car)
+                .status(req.getStatus() != null ? req.getStatus() : OrderStatus.NEW)
                 .description(req.getDescription())
-                .status(req.getStatus() != null ? req.getStatus() : "NEW")
+                .diagnosis(req.getDiagnosis())
+                .mileageAtService(req.getMileageAtService())
+                .scheduledAt(req.getScheduledAt())
+                .estimatedCost(req.getEstimatedCost())
                 .build();
         return toResponse(orderRepository.save(order));
     }
@@ -52,14 +62,22 @@ public class ServiceOrderService {
     public ServiceOrderResponse update(Long id, ServiceOrderRequest req) {
         ServiceOrder order = getEntity(id);
         if (req.getCarId() != null) {
-            Car car = carRepository.findById(req.getCarId())
+            Car car = carRepository.findByIdAndDeletedAtIsNull(req.getCarId())
                     .orElseThrow(() -> new ResourceNotFoundException("Automobilis nerastas: " + req.getCarId()));
             order.setCar(car);
         }
         order.setDescription(req.getDescription());
-        if (req.getStatus() != null) {
+        order.setDiagnosis(req.getDiagnosis());
+        order.setMileageAtService(req.getMileageAtService());
+        order.setScheduledAt(req.getScheduledAt());
+        order.setEstimatedCost(req.getEstimatedCost());
+
+        if (req.getStatus() != null && req.getStatus() != order.getStatus()) {
             order.setStatus(req.getStatus());
-            if ("DONE".equals(req.getStatus()) && order.getCompletedAt() == null) {
+            if (req.getStatus() == OrderStatus.IN_PROGRESS && order.getStartedAt() == null) {
+                order.setStartedAt(LocalDateTime.now());
+            }
+            if (req.getStatus() == OrderStatus.DONE && order.getCompletedAt() == null) {
                 order.setCompletedAt(LocalDateTime.now());
             }
         }
@@ -76,23 +94,26 @@ public class ServiceOrderService {
     @Transactional
     public ServiceOrderResponse addServiceToOrder(Long orderId, OrderServiceRequest req) {
         ServiceOrder order = getEntity(orderId);
-        com.service.entity.Service service = serviceRepository.findById(req.getServiceId())
+        ServiceItem service = serviceItemRepository.findById(req.getServiceId())
                 .orElseThrow(() -> new ResourceNotFoundException("Paslauga nerasta: " + req.getServiceId()));
+
         Mechanic mechanic = null;
         if (req.getMechanicId() != null) {
             mechanic = mechanicRepository.findById(req.getMechanicId())
                     .orElseThrow(() -> new ResourceNotFoundException("Mechanikas nerastas: " + req.getMechanicId()));
         }
+
         OrderService os = OrderService.builder()
                 .order(order)
                 .service(service)
                 .mechanic(mechanic)
                 .hoursSpent(req.getHoursSpent())
                 .price(service.getPrice())
+                .notes(req.getNotes())
                 .build();
         orderServiceRepository.save(os);
         recalculateTotal(order);
-        return toResponse(order);
+        return findById(orderId);
     }
 
     @Transactional
@@ -102,14 +123,16 @@ public class ServiceOrderService {
                 .orElseThrow(() -> new ResourceNotFoundException("Dalis nerasta: " + req.getPartId()));
 
         if (part.getStockQuantity() != null && part.getStockQuantity() < req.getQuantity()) {
-            throw new RuntimeException("Nepakanka dalių sandėlyje: " + part.getName());
+            throw new RuntimeException("Nepakanka dalių sandėlyje: " + part.getName() +
+                    " (turima: " + part.getStockQuantity() + ")");
         }
 
         OrderPart op = OrderPart.builder()
                 .order(order)
                 .part(part)
                 .quantity(req.getQuantity())
-                .unitPrice(part.getPrice())
+                .unitPrice(part.getSellPrice())
+                .notes(req.getNotes())
                 .build();
         orderPartRepository.save(op);
 
@@ -119,7 +142,7 @@ public class ServiceOrderService {
         }
 
         recalculateTotal(order);
-        return toResponse(order);
+        return findById(orderId);
     }
 
     @Transactional
@@ -137,7 +160,6 @@ public class ServiceOrderService {
         OrderPart op = orderPartRepository.findById(orderPartId)
                 .orElseThrow(() -> new ResourceNotFoundException("Užsakymo dalis nerasta: " + orderPartId));
 
-        // Grąžiname į sandėlį
         Part part = op.getPart();
         if (part.getStockQuantity() != null) {
             part.setStockQuantity(part.getStockQuantity() + op.getQuantity());
@@ -146,6 +168,13 @@ public class ServiceOrderService {
 
         orderPartRepository.delete(op);
         recalculateTotal(order);
+    }
+
+    @Transactional
+    public ServiceOrderResponse markAsPaid(Long orderId) {
+        ServiceOrder order = getEntity(orderId);
+        order.setPaid(true);
+        return toResponse(orderRepository.save(order));
     }
 
     private void recalculateTotal(ServiceOrder order) {
@@ -164,6 +193,18 @@ public class ServiceOrderService {
         orderRepository.save(order);
     }
 
+    private String generateOrderNumber() {
+        int year = Year.now().getValue();
+        long count = orderRepository.count() + 1;
+        String candidate = String.format("SO-%d-%04d", year, count);
+        // apsauga nuo kolizijų
+        while (orderRepository.existsByOrderNumber(candidate)) {
+            count++;
+            candidate = String.format("SO-%d-%04d", year, count);
+        }
+        return candidate;
+    }
+
     private ServiceOrderResponse toResponse(ServiceOrder order) {
         List<OrderServiceResponse> services = orderServiceRepository.findByOrderId(order.getId())
                 .stream()
@@ -177,6 +218,7 @@ public class ServiceOrderService {
                                 : null)
                         .hoursSpent(os.getHoursSpent())
                         .price(os.getPrice())
+                        .notes(os.getNotes())
                         .build())
                 .collect(Collectors.toList());
 
@@ -188,6 +230,7 @@ public class ServiceOrderService {
                         .partName(op.getPart().getName())
                         .quantity(op.getQuantity())
                         .unitPrice(op.getUnitPrice())
+                        .notes(op.getNotes())
                         .build())
                 .collect(Collectors.toList());
 
@@ -196,13 +239,22 @@ public class ServiceOrderService {
 
         return ServiceOrderResponse.builder()
                 .id(order.getId())
+                .orderNumber(order.getOrderNumber())
                 .carId(car.getId())
                 .carInfo(carInfo)
                 .status(order.getStatus())
                 .description(order.getDescription())
-                .createdAt(order.getCreatedAt())
+                .diagnosis(order.getDiagnosis())
+                .mileageAtService(order.getMileageAtService())
+                .scheduledAt(order.getScheduledAt())
+                .startedAt(order.getStartedAt())
                 .completedAt(order.getCompletedAt())
+                .estimatedCost(order.getEstimatedCost())
                 .totalCost(order.getTotalCost())
+                .paid(order.getPaid())
+                .createdById(order.getCreatedBy() != null ? order.getCreatedBy().getId() : null)
+                .createdByName(order.getCreatedBy() != null ? order.getCreatedBy().getUsername() : null)
+                .createdAt(order.getCreatedAt())
                 .orderServices(services)
                 .orderParts(parts)
                 .build();
