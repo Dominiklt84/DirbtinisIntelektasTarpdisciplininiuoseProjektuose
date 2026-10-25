@@ -1,97 +1,93 @@
-# Automobilių serviso sistema — backend (v2)
+# AutoDesk — automobilių serviso valdymo sistema
 
-Spring Boot (Java 17) + PostgreSQL backend, pritaikytas prie patobulintos DB struktūros.
+Pilnas projekto paketas: **Spring Boot 3 + Java 17 + PostgreSQL + lietuviška administravimo svetainė**. Svetainė pateikiama iš paties Spring Boot serverio, todėl nereikia atskiro frontend serverio ar CORS nustatymų.
 
-## Struktūra
+## Funkcijos
 
-```
-src/main/java/com/autoservice/
-├── entity/       JPA klasės: Client, Vehicle, Employee, Part, ServiceType,
-│                 ServiceOrder, OrderPart, OrderService, OrderStatusHistory,
-│                 Invoice, Payment, Appointment (+ Auditable bazė, enum'ai)
-├── repository/   Spring Data JPA; @EntityGraph prieš LazyInitializationException
-├── service/      Verslo logika: kainodara su PVM, sandėlis, statuso istorija, mokėjimai
-├── controller/   REST API
-├── dto/          Užklausų/atsakymų objektai (CreateOrderRequest, InvoiceResponse…)
-├── config/       Jackson + Hibernate LAZY proxy konfigūracija
-└── exception/    404 / 400 / 409 klaidų apdorojimas
-```
+- Apžvalgos skydelis: aktyvūs remonto užsakymai, vizitai, mokėjimai, sandėlio įspėjimai ir komandos užimtumas.
+- Remonto užsakymai: kūrimas, būsenų keitimas, mechaniko priskyrimas, detalių ir paslaugų pridėjimas, nuolaida, automatinis kainos ir PVM perskaičiavimas.
+- Vizitų registravimas ir būsenų valdymas.
+- Klientų bei automobilių registravimas, klientų redagavimas, ridos atnaujinimas ir automobilio remonto istorija.
+- Sandėlis: detalių katalogas, likučių papildymas, minimalaus likučio įspėjimai ir likučio mažinimas, kai detalė dedama į užsakymą.
+- Paslaugų katalogas ir darbuotojų valdymas.
+- Sąskaitų išrašymas užbaigtiems užsakymams, daliniai ir pilni mokėjimai.
+- Prisitaikantis dizainas kompiuteriui, planšetei ir telefonui.
+- Jei svetainė gali būti atidaryta, bet API nepasiekiamas (pvz., savarankiškoje peržiūroje), sąsaja persijungia į demonstracinį režimą ir lokalius pavyzdinius duomenis išsaugo naršyklėje. Demonstracinis režimas nėra PostgreSQL ir nepakeičia serverio duomenų bazės. Vietoje paleidžiant „Spring Boot“, PostgreSQL turi veikti, nes Hibernate tikrina lentelių struktūrą paleidimo metu.
 
-## Kas pasikeitė pritaikant prie naujos schemos
+## Reikalavimai
 
-| Sritis | Pakeitimas |
-|--------|-----------|
-| Trynimas | `delete()` pakeista į `deactivate()` — klientai, automobiliai, darbuotojai, dalys ir paslaugos deaktyvuojami (`is_active`), istorija išlieka |
-| Auditas | `Auditable` bazinė klasė (`updated_at`); nauja `OrderStatusHistory` — kas ir kada keitė užsakymo būseną |
-| Kainodara | Užsakymas skaičiuoja `subtotalParts`, `subtotalServices`, `discountAmount`, `taxAmount` (PVM iš `autoservice.vat-rate`), `totalPrice` |
-| Mokėjimai | `invoice.paid` boolean pakeistas `Payment` lentele — daliniai mokėjimai, keli būdai; būsena skaičiuojama iš mokėjimų sumos |
-| Sandėlis | `sku`, `unit`, `minStockLevel`; endpointas žemo likučio dalims; likutis grąžinamas pašalinus dalį iš užsakymo |
-| Rida | `vehicle.mileageKm` + `serviceOrder.mileageAtService`; ridą leidžiama tik didinti |
-| Specializacijos | `Employee ↔ ServiceType` M:N — kuris mechanikas ką gali atlikti |
-| Apsaugos | Užbaigto/atšaukto užsakymo redaguoti nebegalima; sąskaita tik užbaigtam užsakymui; vizitas ne praeities datai; automobilis turi priklausyti klientui |
+- Java 17 ar naujesnė.
+- Maven 3.8+.
+- PostgreSQL 14+ (ar suderinama PostgreSQL versija).
 
-## Paleidimas
+## Paleidimas vietoje
 
-```bash
-createdb autoservice_db
-psql -d autoservice_db -f schema.sql
-mvn spring-boot:run
-```
+1. Sukurkite duomenų bazę:
 
-Prisijungimo duomenis ir PVM tarifą keiskite `src/main/resources/application.properties`.
+   ```sql
+   CREATE DATABASE autoservice_db;
+   ```
 
-**Svarbu:** `ddl-auto=validate` — lenteles kuria `schema.sql`, ne Hibernate.
-Schemoje yra trigeriai (`set_updated_at`) ir dalinių indeksų, kurių Hibernate
-nesugeneruotų, todėl `update` režimo naudoti nerekomenduojama.
+2. Iš projekto katalogo įkelkite schemą ir pavyzdinius įrašus. `schema.sql` ir `seed_data.sql` yra projekto šaknyje:
 
-## Pagrindiniai endpointai
+   ```bash
+   psql -U postgres -d autoservice_db -f schema.sql
+   psql -U postgres -d autoservice_db -f seed_data.sql
+   ```
 
-**Klientai / automobiliai**
-```
-GET    /api/clients?onlyActive=true
-POST   /api/clients
-PATCH  /api/clients/{id}/deactivate
-POST   /api/vehicles/client/{clientId}
-PATCH  /api/vehicles/{id}/mileage?mileageKm=125000
-```
+   Pavyzdinių duomenų skriptą vykdykite tik vieną kartą tuščioje DB. Jei savo duomenų bazėje jau turite informaciją, **nepaleiskite** `seed_data.sql` iš naujo.
 
-**Sandėlis / paslaugos**
-```
-GET    /api/parts/low-stock          # dalys, kurias reikia užsakyti
-PATCH  /api/parts/{id}/stock?quantity=10
-GET    /api/employees/by-service-type/{serviceTypeId}
-POST   /api/employees/{id}/specializations/{serviceTypeId}
-```
+3. Nustatykite DB prisijungimą. Numatytoji konfigūracija yra `jdbc:postgresql://localhost:5432/autoservice_db`, vartotojas `postgres`, slaptažodis `123`. Savo aplinkoje prisijungimą pakeiskite aplinkos kintamaisiais:
 
-**Užsakymai**
-```
-POST   /api/orders                   # body: {vehicleId, employeeId, description, mileageAtService}
-POST   /api/orders/{id}/parts?partId=1&quantity=2
-DELETE /api/orders/{id}/parts/{orderPartId}     # grąžina kiekį į sandėlį
-POST   /api/orders/{id}/services?serviceTypeId=1&price=45.00
-PATCH  /api/orders/{id}/discount?amount=20.00
-PATCH  /api/orders/{id}/status?status=COMPLETED&changedBy=3
-GET    /api/orders/{id}/history       # būsenų auditas
-```
+   **Linux / macOS**
+   ```bash
+   export DB_URL='jdbc:postgresql://localhost:5432/autoservice_db'
+   export DB_USERNAME='postgres'
+   export DB_PASSWORD='jusu_slaptazodis'
+   ```
 
-**Sąskaitos / mokėjimai**
-```
-POST   /api/invoices/order/{orderId}  # tik COMPLETED užsakymui
-POST   /api/invoices/{id}/payments    # body: {amount, paymentMethod}
-POST   /api/invoices/{id}/pay-in-full?method=CARD
-```
-Atsakyme grąžinama `paymentStatus`: `UNPAID` / `PARTIALLY_PAID` / `PAID`.
+   **PowerShell**
+   ```powershell
+   $env:DB_URL = 'jdbc:postgresql://localhost:5432/autoservice_db'
+   $env:DB_USERNAME = 'postgres'
+   $env:DB_PASSWORD = 'jusu_slaptazodis'
+   ```
 
-**Vizitai**
-```
-GET    /api/appointments?date=2026-09-20
-GET    /api/appointments?from=2026-09-16&to=2026-09-30
-POST   /api/appointments/client/{clientId}?vehicleId=5
-```
+4. Paleiskite programą iš projekto katalogo:
 
-## Kiti žingsniai
+   ```bash
+   mvn spring-boot:run
+   ```
 
-- Autentifikacija (Spring Security + JWT)
-- DTO sluoksnis visiems endpointams (dabar entity grąžinami tiesiogiai)
-- Unit ir integraciniai testai (Testcontainers)
-- Paginacija sąrašams
+5. Atidarykite [http://localhost:8080](http://localhost:8080). REST API prieinamas tuo pačiu adresu per `/api/...`.
+
+Jei naudojate IntelliJ IDEA, atidarykite projektą pagal `pom.xml`, nustatykite DB aplinkos kintamuosius Run Configuration ir paleiskite `com.autoservice.AutoServiceApplication`.
+
+## Frontend struktūra
+
+Vartotojo sąsaja parašyta įprastais naršyklės JavaScript ES moduliais — atskiro npm rinkimo žingsnio nereikia. Visi failai pateikiami per Spring Boot `static` katalogą.
+
+- `src/main/resources/static/index.html` — puslapio karkasas ir bendri modalų / pranešimų konteineriai.
+- `src/main/resources/static/css/app.css` — dizaino kintamieji, komponentų stiliai ir prisitaikantis išdėstymas.
+- `src/main/resources/static/js/main.js` — aplikacijos paleidimas, navigacijos įvykiai ir viešų veiksmų susiejimas.
+- `src/main/resources/static/js/core.js` — bendra būsena, formatavimo pagalbinės funkcijos, REST API ir demonstracinis režimas.
+- `src/main/resources/static/js/views.js` — apžvalgos ir atskirų sąrašų atvaizdavimas.
+- `src/main/resources/static/js/ui.js` — modalai, pranešimai ir duomenų atnaujinimas po veiksmų.
+- `src/main/resources/static/js/*-actions.js` — atskiri klientų / automobilių, vizitų, užsakymų, katalogo ir sąskaitų veiksmai.
+- `src/main/resources/static/js/demo-data.js` — demonstraciniai duomenys, kai API nepasiekiamas.
+
+## Duomenų bazė ir API
+
+- `schema.sql` — lentelės, indeksai, apribojimai ir trigeriai.
+- `seed_data.sql` — pavyzdiniai klientai, automobiliai, darbuotojai, dalys, paslaugos, užsakymai, mokėjimai ir vizitai.
+- `src/main/resources/application.properties` — serverio ir DB konfigūracija; DB URL, vartotojas, slaptažodis, prievadas ir PVM tarifą galima nustatyti aplinkos kintamaisiais.
+
+Pagrindiniai API ištekliai: `/api/clients`, `/api/vehicles`, `/api/employees`, `/api/parts`, `/api/service-types`, `/api/orders`, `/api/appointments`, `/api/invoices`.
+
+## Svarbios pastabos
+
+- JPA nustatytas `ddl-auto=validate`: lentelių struktūra sukuriama per `schema.sql`, Hibernate tik patikrina jos suderinamumą.
+- Užbaigti ar atšaukti užsakymai pagal esamą verslo logiką neberedaguojami.
+- Sąskaitą galima išrašyti tik užbaigtam užsakymui.
+- Klientų, automobilių, darbuotojų, detalių ir paslaugų išjungimo operacijos išsaugo istorinius įrašus.
+- Autentifikacija ir naudotojų rolės esamoje backend versijoje dar neįdiegtos. Prieš viešai publikuojant sistemą, būtina pridėti prisijungimą, teises, HTTPS ir tinkamą PostgreSQL slaptažodžio valdymą.

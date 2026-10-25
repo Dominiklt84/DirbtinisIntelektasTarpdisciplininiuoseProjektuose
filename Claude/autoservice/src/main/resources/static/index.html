@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="lt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17233b">
+  <meta name="description" content="Automobilių serviso valdymo sistema: užsakymai, klientai, vizitai, sandėlis ir sąskaitos.">
+  <title>AutoDesk · Serviso valdymas</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="app-shell" id="appRoot">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 13 2-5.2A2.5 2.5 0 0 1 7.3 6h9.4a2.5 2.5 0 0 1 2.3 1.8L21 13v5a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-5Z"/><path d="M4 13h16M7 9h10M7.5 15h.01M16.5 15h.01"/></svg></div>
+      <div><div class="brand-name">AutoDesk</div><div class="brand-caption">Serviso valdymas</div></div>
+    </div>
+    <div class="nav-caption">PAGRINDINIS</div>
+    <nav class="nav-list" id="mainNav" aria-label="Pagrindinė navigacija">
+      <button class="nav-item active" data-page="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="3" width="7" height="8" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/></svg>Apžvalga</button>
+      <button class="nav-item" data-page="orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M8 3h8l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h3Z"/><path d="M8 3v5h8V3M8 13h8M8 17h5"/></svg>Remonto užsakymai<span class="nav-count" id="navOrders">—</span></button>
+      <button class="nav-item" data-page="appointments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3M8 17h6"/></svg>Vizitai</button>
+      <button class="nav-item" data-page="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M23 11h-6"/></svg>Klientai</button>
+      <button class="nav-item" data-page="vehicles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m4 13 1.4-4.1A2.5 2.5 0 0 1 7.8 7h8.4a2.5 2.5 0 0 1 2.4 1.9L20 13v5H4v-5Z"/><path d="M4 13h16M7 18v2M17 18v2M7 10h10"/><circle cx="7.5" cy="15.5" r="1"/><circle cx="16.5" cy="15.5" r="1"/></svg>Automobiliai</button>
+      <div class="nav-caption" style="padding-top:22px">VALDYMAS</div>
+      <button class="nav-item" data-page="inventory"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5M12 13v8"/></svg>Sandėlis<span class="nav-count" id="navStock">—</span></button>
+      <button class="nav-item" data-page="services"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M7 12h10"/></svg>Paslaugų katalogas</button>
+      <button class="nav-item" data-page="employees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M16 21v-2a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM20 8v6M17 11h6"/></svg>Komanda</button>
+      <button class="nav-item" data-page="invoices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2V3Z"/><path d="M8 8h8M8 12h8M8 16h4"/></svg>Sąskaitos</button>
+    </nav>
+    <div class="sidebar-spacer"></div>
+    <div class="help-card"><div class="help-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.8M12 17h.01"/></svg></div><strong>Reikia pagalbos?</strong><p>Tvarkyk užsakymus, vizitus ir sandėlio likučius vienoje vietoje.</p><button onclick="showHelp()">Kaip naudotis sistema ↗</button></div>
+    <div class="sidebar-user"><div class="avatar">AD</div><div><div class="user-name">Serviso administratorius</div><div class="user-role">Administratoriaus paskyra</div></div></div>
+  </aside>
+  <div class="mobile-overlay" id="mobileOverlay" onclick="toggleSidebar(false)"></div>
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="mobile-menu" onclick="toggleSidebar()" aria-label="Atidaryti meniu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div><div class="breadcrumbs" id="breadcrumbs">Serviso valdymas / Apžvalga</div><h1 class="page-heading" id="pageHeading">Apžvalga</h1></div>
+      </div>
+      <div class="top-actions">
+        <label class="search-wrap" aria-label="Paieška"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg><input type="search" id="globalSearch" placeholder="Ieškoti sistemoje…" autocomplete="off"></label>
+        <button class="icon-button" onclick="showHelp()" aria-label="Pagalba"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9.6 9a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2-2.4 3.8M12 17h.01"/></svg></button>
+        <button class="icon-button" onclick="goPage('appointments')" aria-label="Vizitai"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><span class="notification-dot"></span></button>
+      </div>
+    </header>
+    <div id="connectionNotice" class="notice demo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg><div><strong>Įkeliami duomenys…</strong> Tikrinamas ryšys su serviso duomenų baze.</div></div>
+    <section id="pageContent" aria-live="polite"></section>
+  </main>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle" onclick="if(event.target===this)closeModal()"><div class="modal"><div class="modal-header"><div><h2 id="modalTitle">Naujas įrašas</h2><p id="modalSubtitle">Užpildykite laukus ir išsaugokite.</p></div><button class="modal-close" type="button" onclick="closeModal()" aria-label="Uždaryti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div><div class="modal-body" id="modalBody"></div></div></div>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
